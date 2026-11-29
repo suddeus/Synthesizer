@@ -1,9 +1,14 @@
 #pragma once
+
 #include <avr/io.h>
 
 namespace utils {
     enum class PORT : uint8_t {
-        B, C, D
+        B,
+#ifdef PLATFORM_atmega328p
+        C,
+        D
+#endif
     };
 
     enum class PINMODE : bool {
@@ -15,12 +20,14 @@ namespace utils {
         if (port == PORT::B) {
             return DDRB;
         }
+#ifdef PLATFORM_atmega328p
         if (port == PORT::C) {
             return DDRC;
         }
         if (port == PORT::D) {
             return DDRD;
         }
+#endif
         __builtin_unreachable();
     }
 
@@ -28,12 +35,14 @@ namespace utils {
         if (port == PORT::B) {
             return PORTB;
         }
+#ifdef PLATFORM_atmega328p
         if (port == PORT::C) {
             return PORTC;
         }
         if (port == PORT::D) {
             return PORTD;
         }
+#endif
         __builtin_unreachable();
     }
 
@@ -41,12 +50,14 @@ namespace utils {
         if (port == PORT::B) {
             return PINB;
         }
+#ifdef PLATFORM_atmega328p
         if (port == PORT::C) {
             return PINC;
         }
         if (port == PORT::D) {
             return PIND;
         }
+#endif
         __builtin_unreachable();
     }
 

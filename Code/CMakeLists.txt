@@ -1,13 +1,10 @@
 cmake_minimum_required(VERSION 4.0)
-project(keyboard_processing LANGUAGES C CXX)
+project(Synthesizer LANGUAGES C CXX)
 
-set(CMAKE_CXX_COMPILER /opt/homebrew/bin/avr-g++)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS ON)
 
-find_program(AVR_OBJCOPY avr-objcopy REQUIRED)
-find_program(AVR_SIZE avr-size REQUIRED)
 
 include(FetchContent)
 FetchContent_Declare(
@@ -17,11 +14,18 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(etl)
 
-file(GLOB_RECURSE SOURCE_FILES CONFIGURE_DEPENDS
-        "${PROJECT_SOURCE_DIR}/src/*.cpp"
-)
 
 function(add_avr_firmware TARGET MCU F_CPU)
+    set(CMAKE_CXX_COMPILER /opt/homebrew/bin/avr-g++)
+
+    find_program(AVR_OBJCOPY avr-objcopy REQUIRED)
+    find_program(AVR_SIZE avr-size REQUIRED)
+
+    file(GLOB_RECURSE SOURCE_FILES CONFIGURE_DEPENDS
+            "${PROJECT_SOURCE_DIR}/src/common/*.cpp"
+            "${PROJECT_SOURCE_DIR}/src/avr_lib/*.cpp"
+    )
+
     add_executable(${TARGET}
             ${SOURCE_FILES}
             ${ARGN}
@@ -33,6 +37,7 @@ function(add_avr_firmware TARGET MCU F_CPU)
 
     target_compile_definitions(${TARGET}
             PRIVATE F_CPU=${F_CPU}
+            PUBLIC PLATFORM_${MCU}
     )
 
     target_compile_options(${TARGET} PRIVATE
@@ -70,3 +75,4 @@ endfunction()
 
 add_subdirectory(examples/shift_register)
 add_subdirectory(examples/spi)
+add_subdirectory(examples/oscillator)
