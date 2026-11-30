@@ -1,0 +1,9 @@
+[submodule "Code/vendor"]
+	path = Code/vendor
+	url = https://github.com/ARM-software/CMSIS_5
+[submodule "vendor/stm32f4cmsis-device"]
+	path = Code/vendor/stm32f4cmsis-device
+	url = https://github.com/STMicroelectronics/cmsis-device-f4
+[submodule "stm32f4/hal-driver"]
+	path = Code/stm32f4/hal-driver
+	url = https://github.com/STMicroelectronics/stm32f4xx-hal-driver

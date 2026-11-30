@@ -4,14 +4,24 @@
     {
       "name": "avr",
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build",
+      "binaryDir": "${sourceDir}/build/${presetName}",
       "toolchainFile": "${sourceDir}/cmake/avr-toolchain.cmake"
+    },
+    {
+      "name": "stm32f4xx",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "toolchainFile": "${sourceDir}/cmake/stm32f4xx-toolchain.cmake"
     }
   ],
   "buildPresets": [
     {
       "name": "avr",
       "configurePreset": "avr"
+    },
+    {
+      "name": "stm32f4xx",
+      "configurePreset": "stm32f4xx"
     }
   ]
 }
