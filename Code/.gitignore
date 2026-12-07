@@ -6,3 +6,4 @@ cmake-build-debug/
 *.map
 .DS_Store
 .idea/
+.include_stage/

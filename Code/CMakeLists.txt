@@ -14,6 +14,20 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(etl)
 
 
+set(STM_LIB_NAME "stm32_lib")
+set(AVR_LIB_NAME "avr_lib")
+
+# Includes
+set(STAGE "${CMAKE_SOURCE_DIR}/include_stage")
+file(REMOVE_RECURSE "${STAGE}")
+file(MAKE_DIRECTORY "${STAGE}")
+foreach (PLATFORM_LIB_NAME ${STM_LIB_NAME} ${AVR_LIB_NAME})
+    file(MAKE_DIRECTORY "${STAGE}/${PLATFORM_LIB_NAME}")
+    file(CREATE_LINK "${CMAKE_SOURCE_DIR}/include/${PLATFORM_LIB_NAME}/" "${STAGE}/${PLATFORM_LIB_NAME}/${PLATFORM_LIB_NAME}" SYMBOLIC)
+    file(CREATE_LINK "${CMAKE_SOURCE_DIR}/include/common/" "${STAGE}/${PLATFORM_LIB_NAME}/common" SYMBOLIC)
+endforeach ()
+
+
 file(GLOB_RECURSE SOURCE_FILES_COMMON CONFIGURE_DEPENDS
         "${PROJECT_SOURCE_DIR}/src/common/*.cpp"
 )
@@ -71,7 +85,7 @@ function(add_avr_firmware TARGET MCU F_CPU)
     )
 
     target_include_directories(${TARGET} PRIVATE
-            ${PROJECT_SOURCE_DIR}/include
+            "${PROJECT_SOURCE_DIR}/include_stage/${AVR_LIB_NAME}"
     )
 endfunction()
 
@@ -83,10 +97,7 @@ function(add_stm32_firmware TARGET DEVICE)
     include("${CMAKE_CURRENT_SOURCE_DIR}/mcu/${DEVICE}.cmake")
 
     file(GLOB_RECURSE SOURCE_FILES_SPECIFIC CONFIGURE_DEPENDS
-            "${PROJECT_SOURCE_DIR}/src/stm_lib/*.cpp"
-#            "${STM32_CMSIS_DEVICE}/*.c"
-#            "${STM32_CMSIS_CORE}/*.c"
-#            "${STM32_LL}/*.c"
+            "${PROJECT_SOURCE_DIR}/src/stm32_lib/*.cpp"
     )
 
     # Compilation
@@ -112,11 +123,11 @@ function(add_stm32_firmware TARGET DEVICE)
             "${STM32_CMSIS_CORE}/Include"
             "${STM32_CMSIS_DEVICE}/Include"
             "${STM32_LL}/Inc"
-            "${PROJECT_SOURCE_DIR}/include"
+            "${PROJECT_SOURCE_DIR}/include_stage/${STM_LIB_NAME}"
     )
 
     set(COMMON_FLAGS
-            -Os -g3 -ffreestanding -ffunction-sections -fdata-sections
+            -Os -g3 -ffunction-sections -fdata-sections -nostdlib
             -fno-unwind-tables -fno-asynchronous-unwind-tables -Wall -Wextra
     )
     target_compile_options(${TARGET} PRIVATE
@@ -124,11 +135,30 @@ function(add_stm32_firmware TARGET DEVICE)
             "$<$<COMPILE_LANGUAGE:C,CXX>:${COMMON_FLAGS}>"
             "$<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions;-fno-rtti>"
     )
+
+    foreach(crt IN ITEMS crti crtbegin crtend crtn)
+        execute_process(
+                COMMAND "${CMAKE_CXX_COMPILER}" ${MCU_CPU_FLAGS} "-print-file-name=${crt}.o"
+                OUTPUT_VARIABLE "${crt}"
+                OUTPUT_STRIP_TRAILING_WHITESPACE
+                COMMAND_ERROR_IS_FATAL ANY
+        )
+        if(NOT EXISTS "${${crt}}")
+            message(FATAL_ERROR "ARM GCC could not locate ${crt}.o")
+        endif()
+    endforeach()
+
     target_link_options(${TARGET} PRIVATE
             ${MCU_CPU_FLAGS} -nostdlib "-T${MCU_LINKER_SCRIPT}"
-            "LINKER:--gc-sections" "LINKER:-Map,${CMAKE_CURRENT_BINARY_DIR}/${TARGET}.map"
+            "LINKER:--gc-sections"
+            "LINKER:-Map,${CMAKE_CURRENT_BINARY_DIR}/${TARGET}.map"
+            "${crti}" "${crtbegin}"
     )
-    target_link_libraries(${TARGET} PRIVATE gcc)
+    target_link_libraries(${TARGET} PRIVATE
+            "-Wl,--start-group" c gcc "-Wl,--end-group"
+            "${crtend}" "${crtn}"
+            etl::etl
+    )
 
     # Obj-copy
     set(BIN "${CMAKE_CURRENT_BINARY_DIR}/${TARGET}.bin")
@@ -138,15 +168,12 @@ function(add_stm32_firmware TARGET DEVICE)
             COMMAND "${STM32_OBJCOPY}" -O binary "$<TARGET_FILE:${TARGET}>" "${BIN}"
             VERBATIM
     )
-#    add_custom_command(OUTPUT "${BIN}"
-#            COMMAND "${ARM_OBJCOPY}" -O binary "$<TARGET_FILE:${TARGET}>" "${BIN}"
-#            DEPENDS ${TARGET}
-#            VERBATIM
-#    )
-#    add_custom_target(${TARGET} ALL DEPENDS "${BIN}")
 endfunction()
 
-add_subdirectory(examples/shift_register)
-add_subdirectory(examples/spi)
-add_subdirectory(examples/oscillator)
-add_subdirectory(examples/display)
+if(CMAKE_SYSTEM_PROCESSOR STREQUAL "avr")
+    add_subdirectory(examples/shift_register)
+    add_subdirectory(examples/spi)
+    add_subdirectory(examples/oscillator)
+elseif(CMAKE_SYSTEM_PROCESSOR STREQUAL "cortex-m4")
+    add_subdirectory(examples/display)
+endif()
