@@ -53,6 +53,7 @@ function(add_avr_firmware TARGET MCU F_CPU)
 
     target_compile_definitions(${TARGET}
             PRIVATE F_CPU=${F_CPU}
+            ETL_NO_STL ETL_NO_CPP_NAN_SUPPORT
             PUBLIC PLATFORM_${MCU}
     )
 
