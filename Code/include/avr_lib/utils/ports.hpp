@@ -8,6 +8,8 @@ namespace utils {
 #ifdef PLATFORM_atmega328p
         C,
         D
+#elifdef PLATFORM_attiny84a
+        A
 #endif
     };
 
@@ -27,6 +29,10 @@ namespace utils {
         if (port == PORT::D) {
             return DDRD;
         }
+#elifdef PLATFORM_attiny84a
+        if (port == PORT::A) {
+            return DDRA;
+        }
 #endif
         __builtin_unreachable();
     }
@@ -42,6 +48,10 @@ namespace utils {
         if (port == PORT::D) {
             return PORTD;
         }
+#elifdef PLATFORM_attiny84a
+        if (port == PORT::A) {
+            return PORTA;
+        }
 #endif
         __builtin_unreachable();
     }
@@ -56,6 +66,10 @@ namespace utils {
         }
         if (port == PORT::D) {
             return PIND;
+        }
+#elifdef PLATFORM_attiny84a
+        if (port == PORT::A) {
+            return PINA;
         }
 #endif
         __builtin_unreachable();
